@@ -61,14 +61,17 @@ tono9 cierra las dos brechas objetivas que quedaban en sala75 (pausas y dry). La
 | Sistema | SI-SDR medio ↑ | p5 | Mediana |
 |---|---:|---:|---:|
 | Entrada ruidosa | 8,39 dB | 0,36 | 7,35 |
-| **sala75 (v1.3)** | **18,29 dB** | **13,37** | **18,71** |
+| **tono9 (v1.4)** | **18,32 dB** | **13,43** | **18,77** |
+| sala75 (v1.3) | **18,29 dB** | **13,37** | **18,71** |
 | mix90 (v1.1) | 18,28 dB | 13,53 | 18,70 |
 | medium-speech-v9 | 18,28 dB | 13,39 | 18,78 |
 | Voice Isolator streaming | 18,12 dB | 13,43 | 18,35 |
 | RTS | 17,18 dB | 12,32 | 17,47 |
 | Seco (dry) | 16,06 dB | 11,55 | 16,39 |
 
-**sala75 empata/supera ligeramente a v9** (Δ +0,010 dB, IC95 [−0,035, +0,058], 244/431 victorias) y **supera a Voice Isolator streaming por +0,172 dB** [+0,079, +0,263], 272/431 victorias — una sola pasada estricta posterior a la selección. En el banco reverberado interno su cola tardía es **0,44× la de Voice Isolator** (0,0000123 vs 0,0000283 RMS), su atenuación de voz en sala es −0,91 dB —casi igual que VI (−0,68 dB)—, preservación de voz limpia 39,9 dB SI-SDR (VI: 28,0) y cero clipping (VI: 434 muestras). Única dimensión donde VI sigue mejor: SI-SDR dry en mezcla reverberada (−6,5 vs −7,8 dB) y pausas con ruido.
+**tono9 (v1.4) es el mejor resultado externo del proyecto**: 18,32 dB — supera a v9 por +0,046 dB [+0,003, +0,092] (primer modelo estrictamente mejor que v9, sala75 solo empataba) y supera a Voice Isolator streaming por **+0,207 dB** [+0,118, +0,295], 278/431 victorias. Datos por archivo en [docs/strict-p257-tono9.json](docs/strict-p257-tono9.json).
+
+Datos históricos de sala75 (v1.3): empataba con v9 (Δ +0,010 dB, IC95 [−0,035, +0,058], 244/431 victorias) y **supera a Voice Isolator streaming por +0,172 dB** [+0,079, +0,263], 272/431 victorias — una sola pasada estricta posterior a la selección. En el banco reverberado interno su cola tardía es **0,44× la de Voice Isolator** (0,0000123 vs 0,0000283 RMS), su atenuación de voz en sala es −0,91 dB —casi igual que VI (−0,68 dB)—, preservación de voz limpia 39,9 dB SI-SDR (VI: 28,0) y cero clipping (VI: 434 muestras). Única dimensión donde VI sigue mejor: SI-SDR dry en mezcla reverberada (−6,5 vs −7,8 dB) y pausas con ruido.
 
 Datos históricos de mix90 (v1.1): empataba exactamente a v9 en p257 y ya superaba a VI por +0,161 dB. Detalle de la comparación original de mix90 (Δ −0,000 dB, IC95 [−0,067, +0,066], 237/431 victorias) y **supera a Voice Isolator streaming por +0,161 dB** [+0,059, +0,260], 256/431 victorias — todo en una sola pasada estricta posterior a la selección del modelo. Además, en el banco reverberado interno su cola tardía (0,0000155 RMS) es incluso menor que la de Voice Isolator (0,0000267), con cero clipping y la mejor preservación de voz limpia (40,15 dB SI-SDR). Compromiso restante: atenúa la voz reverberada −3,0 dB de media (VI: −0,78 dB).
 
