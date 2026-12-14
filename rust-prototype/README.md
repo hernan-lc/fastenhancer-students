@@ -1,0 +1,1 @@
+Ver `../INFORME.md` para alcance, resultados y reproducción. Los binarios de datos contienen tensores extraídos del modelo mix90 publicado con licencia MIT; el programa Rust solo verifica una GRU, no la red completa.

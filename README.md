@@ -95,6 +95,16 @@ Lectura práctica: en audio seco con ruido (lo más común en micrófonos cercan
 - **GPU no necesaria**: estos modelos están diseñados para CPU edge; en GPU apenas ganan por el tamaño pequeño de los lotes streaming.
 - **Comparación con la referencia**: Voice Isolator de Inworld en CPU streaming es 0,12× tiempo real (8× más lento que el audio) — inviable en directo sin GPU. sala75/mix90 son ~27× más baratos que VI en CPU con mejor o igual calidad medida en los bancos publicados.
 
+## Documentación y reproducibilidad
+
+- [docs/informe-iter2-sala75.md](docs/informe-iter2-sala75.md) — informe completo de la iteración final (receta, bancos, tablas, frontera de interpolaciones).
+- [docs/informe-iterfinal-mix90.md](docs/informe-iterfinal-mix90.md) — iteración anterior con el objetivo mixto seco/reverberado.
+- [docs/informe-validacion-perceptual.md](docs/informe-validacion-perceptual.md) — PESQ-WB/DNSMOS en p257 y bancos reverberados.
+- [docs/informe-audio-real.md](docs/informe-audio-real.md) — validación en 40 grabaciones reales (DNS Challenge, AMI, entrevistas).
+- [docs/factibilidad-rust.md](docs/factibilidad-rust.md) — análisis del port a Rust puro con la arquitectura documentada capa por capa y prototipo de GRU verificado (carpeta `rust-prototype/`).
+- [docs/strict-p257.json](docs/strict-p257.json) — validación estricta por archivo.
+- La rama `training-code` de este repositorio contiene el estado completo del código de entrenamiento (FastEnhancer MIT + scripts de las iteraciones).
+
 ## Licencias y atribución
 
 - Arquitectura y pesos base: FastEnhancer, licencia MIT (`LICENSE-fastenhancer`).
