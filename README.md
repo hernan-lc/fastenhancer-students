@@ -11,7 +11,8 @@ Escalera completa de tamaños, todos streaming causal a 48 kHz con estado explí
 | `tiny.onnx` / `tiny.pth` | 28.078 | 142 KB | buena en ruido ligero-medio | **21,5× tiempo real** | dispositivos muy limitados, muchas instancias paralelas |
 | `base.onnx` / `base.pth` | 101.078 | 430 KB | equilibrada general | **14,0× tiempo real** | preset equilibrado de bajo coste |
 | `small.onnx` / `small.pth` | 207.282 | 847 KB | muy buena en ruido | **10,2× tiempo real** | mejor calidad por debajo del medio MB |
-| **`mix90.onnx` / `mix90.pth`** | 516.147 | 2,0 MB | **la mejor: empata a v9 en seco, supera a Voice Isolator streaming en p257, elimina cola de reverberación más que VI** | **~3,2× tiempo real** | **recomendado por defecto** |
+| **`sala75.onnx` / `sala75.pth`** | 516.147 | 2,0 MB | **la mejor (v1.3): supera a Voice Isolator streaming en p257 (+0,172 dB), cola 0,44× la de VI, voz en sala −0,9 dB casi igual que VI, cero clipping** | **~2,5× tiempo real** | **recomendado por defecto** |
+| `mix90.onnx` / `mix90.pth` | 516.147 | 2,0 MB | generación anterior: empata a v9 en seco, más atenuación de voz en sala (−3,0 dB) | ~3,2× tiempo real | alternativa si sala75 da problemas |
 | `medium-speech-v9.onnx` / `.pth` | 516.147 | 2,0 MB | máxima preservación de voz, sin dereverb real | ~3,2× tiempo real | cuando la voz reverberada debe conservarse intacta |
 | `rts.onnx` / `rts.pth` | 516.147 | 2,0 MB | dereverb fuerte, sin anclaje en seco | ~3,2× tiempo real | referencia histórica (mix90 lo supera) |
 | `dry.onnx` / `dry.pth` | 516.147 | 2,0 MB | máxima supresión de cola y ganancia dry; puede atenuar más voz reverberada y picos >1 en casos raros | ~3,2× tiempo real | experimentación / máxima dereverb |
@@ -44,13 +45,16 @@ La entrada debe ser mono 48 kHz. Silencio digital de entrada produce silencio ex
 | Sistema | SI-SDR medio ↑ | p5 | Mediana |
 |---|---:|---:|---:|
 | Entrada ruidosa | 8,39 dB | 0,36 | 7,35 |
-| **mix90 (v1.1)** | **18,28 dB** | **13,53** | **18,70** |
+| **sala75 (v1.3)** | **18,29 dB** | **13,37** | **18,71** |
+| mix90 (v1.1) | 18,28 dB | 13,53 | 18,70 |
 | medium-speech-v9 | 18,28 dB | 13,39 | 18,78 |
 | Voice Isolator streaming | 18,12 dB | 13,43 | 18,35 |
 | RTS | 17,18 dB | 12,32 | 17,47 |
 | Seco (dry) | 16,06 dB | 11,55 | 16,39 |
 
-**mix90 empata exactamente a v9** (Δ −0,000 dB, IC95 [−0,067, +0,066], 237/431 victorias) y **supera a Voice Isolator streaming por +0,161 dB** [+0,059, +0,260], 256/431 victorias — todo en una sola pasada estricta posterior a la selección del modelo. Además, en el banco reverberado interno su cola tardía (0,0000155 RMS) es incluso menor que la de Voice Isolator (0,0000267), con cero clipping y la mejor preservación de voz limpia (40,15 dB SI-SDR). Compromiso restante: atenúa la voz reverberada −3,0 dB de media (VI: −0,78 dB).
+**sala75 empata/supera ligeramente a v9** (Δ +0,010 dB, IC95 [−0,035, +0,058], 244/431 victorias) y **supera a Voice Isolator streaming por +0,172 dB** [+0,079, +0,263], 272/431 victorias — una sola pasada estricta posterior a la selección. En el banco reverberado interno su cola tardía es **0,44× la de Voice Isolator** (0,0000123 vs 0,0000283 RMS), su atenuación de voz en sala es −0,91 dB —casi igual que VI (−0,68 dB)—, preservación de voz limpia 39,9 dB SI-SDR (VI: 28,0) y cero clipping (VI: 434 muestras). Única dimensión donde VI sigue mejor: SI-SDR dry en mezcla reverberada (−6,5 vs −7,8 dB) y pausas con ruido.
+
+Datos históricos de mix90 (v1.1): empataba exactamente a v9 en p257 y ya superaba a VI por +0,161 dB. Detalle de la comparación original de mix90 (Δ −0,000 dB, IC95 [−0,067, +0,066], 237/431 victorias) y **supera a Voice Isolator streaming por +0,161 dB** [+0,059, +0,260], 256/431 victorias — todo en una sola pasada estricta posterior a la selección del modelo. Además, en el banco reverberado interno su cola tardía (0,0000155 RMS) es incluso menor que la de Voice Isolator (0,0000267), con cero clipping y la mejor preservación de voz limpia (40,15 dB SI-SDR). Compromiso restante: atenúa la voz reverberada −3,0 dB de media (VI: −0,78 dB).
 
 Comparación pareada bootstrap (431 archivos, IC 95%): **medium-speech-v9 supera a Voice Isolator streaming por +0,16 dB** [+0,08, +0,25], 289/431 victorias de v9; en la práctica es un empate técnico con ligera ventaja de media para v9 y de p5 para Voice Isolator. RTS queda −1,10 dB bajo v9 [−1,24, −0,97] y Seco −2,22 dB [−2,38, −2,06]: ese es el coste externo de la eliminación fuerte de reverberación en habla seca ruidosa (VoiceBank apenas tiene reverberación). Voice Isolator paga el mismo coste: queda −0,16 bajo v9 aquí aunque en bancos reverberados gana por amplio margen.
 
@@ -89,7 +93,7 @@ Lectura práctica: en audio seco con ruido (lo más común en micrófonos cercan
 - **p95 y picos**: en mediciones bajo carga de máquina compartida se observaron percentiles 95 de RTF hasta ~2× la mediana y picos puntuales cerca de 1,0 en medium; en máquina dedicada los medium se mantienen en ~3,2×. Para producción en tiempo real con medium, reservar núcleo o usar tiny/base/small si el host está muy cargado.
 - **fp16/int8 no aplicados**: la exportación es fp32; cuantización reduciría coste pero no está validada — no la uses sin verificar calidad.
 - **GPU no necesaria**: estos modelos están diseñados para CPU edge; en GPU apenas ganan por el tamaño pequeño de los lotes streaming.
-- **Comparación con la referencia**: Voice Isolator de Inworld en CPU streaming es 0,12× tiempo real (8× más lento que el audio) — inviable en directo sin GPU. mix90 es ~27× más barato que VI en CPU con mejor o igual calidad medida en los bancos publicados.
+- **Comparación con la referencia**: Voice Isolator de Inworld en CPU streaming es 0,12× tiempo real (8× más lento que el audio) — inviable en directo sin GPU. sala75/mix90 son ~27× más baratos que VI en CPU con mejor o igual calidad medida en los bancos publicados.
 
 ## Licencias y atribución
 
