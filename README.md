@@ -11,7 +11,8 @@ Escalera completa de tamaños, todos streaming causal a 48 kHz con estado explí
 | `tiny.onnx` / `tiny.pth` | 28.078 | 142 KB | buena en ruido ligero-medio | **21,5× tiempo real** | dispositivos muy limitados, muchas instancias paralelas |
 | `base.onnx` / `base.pth` | 101.078 | 430 KB | equilibrada general | **14,0× tiempo real** | preset equilibrado de bajo coste |
 | `small.onnx` / `small.pth` | 207.282 | 847 KB | muy buena en ruido | **10,2× tiempo real** | mejor calidad por debajo del medio MB |
-| **`sala75.onnx` / `sala75.pth`** | 516.147 | 2,0 MB | **la mejor (v1.3): supera a Voice Isolator streaming en p257 (+0,172 dB), cola 0,44× la de VI, voz en sala −0,9 dB casi igual que VI, cero clipping** | **~2,5× tiempo real** | **recomendado por defecto** |
+| **`tono9.onnx` / `tono9.pth`** | 516.147 | 2,0 MB | **la mejor (v1.4): cierra las brechas de pausas y dry frente a VI — pausas 59% mejores que VI, cola 0,32× la de VI, dry en mezcla empata a VI, cero clipping** | **~2,5× tiempo real** | **recomendado por defecto** |
+| `sala75.onnx` / `sala75.pth` | 516.147 | 2,0 MB | v1.3: supera a Voice Isolator streaming en p257 (+0,172 dB), cola 0,44× la de VI, voz en sala −0,9 dB casi igual que VI, cero clipping | **~2,5× tiempo real** | generación anterior — tono9 la mejora en pausas y dry |
 | `mix90.onnx` / `mix90.pth` | 516.147 | 2,0 MB | generación anterior: empata a v9 en seco, más atenuación de voz en sala (−3,0 dB) | ~3,2× tiempo real | alternativa si sala75 da problemas |
 | `medium-speech-v9.onnx` / `.pth` | 516.147 | 2,0 MB | máxima preservación de voz, sin dereverb real | ~3,2× tiempo real | cuando la voz reverberada debe conservarse intacta |
 | `rts.onnx` / `rts.pth` | 516.147 | 2,0 MB | dereverb fuerte, sin anclaje en seco | ~3,2× tiempo real | referencia histórica (mix90 lo supera) |
@@ -39,6 +40,21 @@ La entrada debe ser mono 48 kHz. Silencio digital de entrada produce silencio ex
 | Voice Isolator streaming | 0,00003 | +4,84 dB | 27,76 dB | 677 |
 | **RTS** | **0,00030** | **+4,66 dB** | **38,56 dB** | **0** |
 | **Seco (dry)** | **0,00011** | **+9,15 dB** | **35,94 dB** | **47** |
+
+### Banco reverberado iter3 (140 casos dev, seed 93161215) — tono9 vs Voice Isolator
+
+| Medida | tono9 (v1.4) | Voice Isolator | Ganador |
+|---|---:|---:|---|
+| Pausas con ruido RMS ↓ | **0,0000887** | 0,000219 | **tono9 (−59%)** |
+| Cola tardía RMS ↓ | **0,0000071** | 0,0000223 | **tono9 (0,32×)** |
+| SI-SDR dry en mezcla ↑ | −6,782 dB | −6,825 dB | empate (IC incluye cero) |
+| Voz limpia SI-SDR ↑ | **39,5 dB** | 26,7 dB | **tono9 (+12,8)** |
+| Clipping | **0 muestras** | 263 | **tono9** |
+| Voz en sala (nivel) | −1,26 dB | −0,95 dB | empate (IC incluye cero) |
+| DNSMOS SIG/OVRL en sala ↑ | 2,95 / 2,60 | 3,24 / 2,99 | VI (brecha perceptual conocida) |
+| p232 dev SI-SDR ↑ | 20,11 dB | 20,87 dB | VI (ver nota metodológica abajo) |
+
+tono9 cierra las dos brechas objetivas que quedaban en sala75 (pausas y dry). La brecha restante es perceptual (DNSMOS) y está documentada en [docs/informe-iter3-tono9.md](docs/informe-iter3-tono9.md) y [docs/informe-perceptual-sala75.md](docs/informe-perceptual-sala75.md). Nota: en la validación estricta p257 (metodología xcorr por archivo, abajo) el orden v9/VI es inverso al de p232 dev, lo que sugiere sensibilidad metodológica en esa comparación.
 
 ### VoiceBank-DEMAND p257 (validación estricta externa, una sola pasada)
 
