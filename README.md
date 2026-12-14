@@ -6,7 +6,8 @@ Modelos ligeros de reducción de ruido y eliminación de reverberación en strea
 
 | Archivo | Parámetros | Propósito | Coste CPU (1 hilo) |
 |---|---:|---|---:|
-| `rts.onnx` / `rts.pth` | 516.147 | **Equilibrado recomendado**: elimina reverberación y ruido, cero clipping, la mejor preservación de voz limpia | ~3,2× tiempo real |
+| **`mix90.onnx` / `mix90.pth`** | 516.147 | **Recomendado (v1.1)**: empata a v9 en voz seca ruidosa, supera a Voice Isolator streaming en p257 y elimina la cola de reverberación incluso más que VI; cero clipping | ~3,2× tiempo real (misma arquitectura que rts/dry) |
+| `rts.onnx` / `rts.pth` | 516.147 | Equilibrado alternativo: elimina reverberación y ruido, cero clipping, excelente preservación de voz limpia | ~3,2× tiempo real |
 | `dry.onnx` / `dry.pth` | 516.147 | **Máxima supresión**: la menor cola de reverberación y mayor ganancia dry; puede atenuar más la voz reverberada y producir picos >1 en casos raros | ~3,2× tiempo real |
 | `medium-speech-v9.onnx` / `medium-speech-v9.pth` | 516.147 | **Conservador**: prioriza preservación de voz, elimina menos reverberación | ~3,6× tiempo real |
 
@@ -38,10 +39,13 @@ La entrada debe ser mono 48 kHz. Silencio digital de entrada produce silencio ex
 | Sistema | SI-SDR medio ↑ | p5 | Mediana |
 |---|---:|---:|---:|
 | Entrada ruidosa | 8,39 dB | 0,36 | 7,35 |
-| **medium-speech-v9** | **18,28 dB** | **13,39** | **18,78** |
+| **mix90 (v1.1)** | **18,28 dB** | **13,53** | **18,70** |
+| medium-speech-v9 | 18,28 dB | 13,39 | 18,78 |
 | Voice Isolator streaming | 18,12 dB | 13,43 | 18,35 |
 | RTS | 17,18 dB | 12,32 | 17,47 |
 | Seco (dry) | 16,06 dB | 11,55 | 16,39 |
+
+**mix90 empata exactamente a v9** (Δ −0,000 dB, IC95 [−0,067, +0,066], 237/431 victorias) y **supera a Voice Isolator streaming por +0,161 dB** [+0,059, +0,260], 256/431 victorias — todo en una sola pasada estricta posterior a la selección del modelo. Además, en el banco reverberado interno su cola tardía (0,0000155 RMS) es incluso menor que la de Voice Isolator (0,0000267), con cero clipping y la mejor preservación de voz limpia (40,15 dB SI-SDR). Compromiso restante: atenúa la voz reverberada −3,0 dB de media (VI: −0,78 dB).
 
 Comparación pareada bootstrap (431 archivos, IC 95%): **medium-speech-v9 supera a Voice Isolator streaming por +0,16 dB** [+0,08, +0,25], 289/431 victorias de v9; en la práctica es un empate técnico con ligera ventaja de media para v9 y de p5 para Voice Isolator. RTS queda −1,10 dB bajo v9 [−1,24, −0,97] y Seco −2,22 dB [−2,38, −2,06]: ese es el coste externo de la eliminación fuerte de reverberación en habla seca ruidosa (VoiceBank apenas tiene reverberación). Voice Isolator paga el mismo coste: queda −0,16 bajo v9 aquí aunque en bancos reverberados gana por amplio margen.
 
