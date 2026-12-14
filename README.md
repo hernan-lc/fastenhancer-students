@@ -4,14 +4,19 @@ Modelos ligeros de reducción de ruido y eliminación de reverberación en strea
 
 ## Modelos
 
-| Archivo | Parámetros | Propósito | Coste CPU (1 hilo) |
-|---|---:|---|---:|
-| **`mix90.onnx` / `mix90.pth`** | 516.147 | **Recomendado (v1.1)**: empata a v9 en voz seca ruidosa, supera a Voice Isolator streaming en p257 y elimina la cola de reverberación incluso más que VI; cero clipping | ~3,2× tiempo real (misma arquitectura que rts/dry) |
-| `rts.onnx` / `rts.pth` | 516.147 | Equilibrado alternativo: elimina reverberación y ruido, cero clipping, excelente preservación de voz limpia | ~3,2× tiempo real |
-| `dry.onnx` / `dry.pth` | 516.147 | **Máxima supresión**: la menor cola de reverberación y mayor ganancia dry; puede atenuar más la voz reverberada y producir picos >1 en casos raros | ~3,2× tiempo real |
-| `medium-speech-v9.onnx` / `medium-speech-v9.pth` | 516.147 | **Conservador**: prioriza preservación de voz, elimina menos reverberación | ~3,6× tiempo real |
+Escalera completa de tamaños, todos streaming causal a 48 kHz con estado explícito, latencia algorítmica máxima ~21 ms y silencio digital exacto:
 
-Los `.onnx` son grafos de streaming causal con estado explícito (ventana 1024, salto 320, retardo 704 muestras = 14,7 ms). Los `.pth` son los pesos PyTorch de entrenamiento.
+| Archivo | Parámetros | Tamaño ONNX | Calidad | Coste CPU (1 hilo) | Uso recomendado |
+|---|---:|---:|---|---:|---|
+| `tiny.onnx` / `tiny.pth` | 28.078 | 142 KB | buena en ruido ligero-medio | **21,5× tiempo real** | dispositivos muy limitados, muchas instancias paralelas |
+| `base.onnx` / `base.pth` | 101.078 | 430 KB | equilibrada general | **14,0× tiempo real** | preset equilibrado de bajo coste |
+| `small.onnx` / `small.pth` | 207.282 | 847 KB | muy buena en ruido | **10,2× tiempo real** | mejor calidad por debajo del medio MB |
+| **`mix90.onnx` / `mix90.pth`** | 516.147 | 2,0 MB | **la mejor: empata a v9 en seco, supera a Voice Isolator streaming en p257, elimina cola de reverberación más que VI** | **~3,2× tiempo real** | **recomendado por defecto** |
+| `medium-speech-v9.onnx` / `.pth` | 516.147 | 2,0 MB | máxima preservación de voz, sin dereverb real | ~3,2× tiempo real | cuando la voz reverberada debe conservarse intacta |
+| `rts.onnx` / `rts.pth` | 516.147 | 2,0 MB | dereverb fuerte, sin anclaje en seco | ~3,2× tiempo real | referencia histórica (mix90 lo supera) |
+| `dry.onnx` / `dry.pth` | 516.147 | 2,0 MB | máxima supresión de cola y ganancia dry; puede atenuar más voz reverberada y picos >1 en casos raros | ~3,2× tiempo real | experimentación / máxima dereverb |
+
+tiny/base/small corresponden a la generación v5 (destilación de Voice Isolator sin dereverb fuerte); los medium (mix90/v9/rts/dry) añaden eliminación de reverberación real. Los `.pth` son los pesos PyTorch de entrenamiento.
 
 ## Uso
 
@@ -63,6 +68,28 @@ Lectura práctica: en audio seco con ruido (lo más común en micrófonos cercan
 - El modelo `dry` produjo 47 muestras de módulo ≥1 en tres de 140 casos internos; considerar `rts` cuando importe la garantía de pico.
 - Atenuación de voz reverberada: RTS −3,49 dB, seco −4,55 dB de cambio de nivel medio durante habla (Voice Isolator: −0,89 dB).
 - No se hizo escucha ciega formal ni métricas perceptuales (PESQ/DNSMOS).
+
+## Rendimiento CPU y tiempo real en detalle
+
+**Qué significa "× tiempo real".** Si un modelo corre a 3,2× tiempo real, procesar 1 segundo de audio cuesta ~0,31 s de CPU en **un solo hilo** (Intel Xeon Platinum 8259CL @ 2,5 GHz, ONNX Runtime, fp32). Es decir, un solo núcleo sostiene ~3 flujos de audio simultáneos en directo, y un chip de 8 núcleos del orden de 20-25 flujos medium o ~170 flujos tiny. Las medias son medianas de RTF (tiempo de proceso / duración de audio) con el orden de modelos alternado, incluyendo análisis, red, síntesis, estado y vaciado final.
+
+| Modelo | RTF (1 hilo) | × tiempo real | Flujos por núcleo | RAM en uso | Estado interno |
+|---|---:|---:|---:|---:|---:|
+| tiny | 0,046 | 21,5× | ~21 | ~11 MB | 7,9 KB |
+| base | 0,071 | 14,0× | ~14 | ~12 MB | 19,6 KB |
+| small | 0,098 | 10,2× | ~10 | ~12 MB | 31,7 KB |
+| medium (todos) | ~0,31 | ~3,2× | ~3 | ~12 MB | 88,6 KB |
+| Voice Isolator streaming (referencia) | ~8,2 | **0,12× — inviable en CPU** | ninguno | — | — |
+
+**Puntos prácticos de rendimiento:**
+
+- **Latencia algorítmica ~21 ms en todos**: ventana de análisis + retardo de lookahead (tiny/base/small: salto 512 muestras/10,7 ms, retardo 512; medium: salto 320/6,7 ms, retardo 704/14,7 ms). Es latencia fija del algoritmo, no de cómputo — adecuada para comunicaciones en vivo (el presupuesto típico es <40 ms).
+- **Un hilo basta**: los grafos ONNX están pensados para un hilo por flujo; la paralelización escala linealmente por núcleo al repartir flujos, no al acelerar uno solo.
+- **Coste constante por muestra**: no depende del contenido (voz/ruido/silencio cuestan lo mismo); el estado es pequeño (8-89 KB) y la memoria total por instancia ~10-12 MB.
+- **p95 y picos**: en mediciones bajo carga de máquina compartida se observaron percentiles 95 de RTF hasta ~2× la mediana y picos puntuales cerca de 1,0 en medium; en máquina dedicada los medium se mantienen en ~3,2×. Para producción en tiempo real con medium, reservar núcleo o usar tiny/base/small si el host está muy cargado.
+- **fp16/int8 no aplicados**: la exportación es fp32; cuantización reduciría coste pero no está validada — no la uses sin verificar calidad.
+- **GPU no necesaria**: estos modelos están diseñados para CPU edge; en GPU apenas ganan por el tamaño pequeño de los lotes streaming.
+- **Comparación con la referencia**: Voice Isolator de Inworld en CPU streaming es 0,12× tiempo real (8× más lento que el audio) — inviable en directo sin GPU. mix90 es ~27× más barato que VI en CPU con mejor o igual calidad medida en los bancos publicados.
 
 ## Licencias y atribución
 
