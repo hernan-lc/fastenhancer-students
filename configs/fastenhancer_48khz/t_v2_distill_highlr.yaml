@@ -1,0 +1,154 @@
+model: fastenhancer.default
+model_kwargs:
+  channels: 24
+  kernel_size:
+  - 8
+  - 3
+  - 3
+  stride: 4
+  rnnformer_kwargs:
+    num_blocks: 2
+    channels: 20
+    freq: 24
+    num_heads: 4
+    eps: 1.0e-05
+    positional_embedding: train
+    attn_bias: false
+    post_act: false
+    pre_norm: false
+  pre_post_init: linear
+  n_fft: 1024
+  hop_size: 512
+  win_size: 1024
+  window: hann
+  stft_normalized: false
+  mask: null
+  activation: SiLU
+  activation_kwargs:
+    inplace: true
+  input_compression: 0.3
+  normalize_final_conv: true
+  weight_norm: true
+  resnet: false
+wrapper: ns
+data:
+  dataset:
+    train: NoiseSuppression
+    valid: NoiseSuppression
+    infer: NoiseSuppression
+  train:
+    clean_dir: /home/ubuntu/datasets/v2/distill_mixtures_train/train_clean
+    noisy_dir: /home/ubuntu/datasets/v2/distill_mixtures_train/train_noisy
+    segment_size: 95744
+  valid:
+    clean_dir: /home/ubuntu/datasets/v2/distill_mixtures_train/valid_teacher_clean
+    noisy_dir: /home/ubuntu/datasets/v2/distill_mixtures_train/valid_teacher_noisy
+    segment_size: 95744
+  infer:
+    clean_dir: /home/ubuntu/datasets/v2/generated/valid/clean
+    noisy_dir: /home/ubuntu/datasets/v2/generated/valid/noisy
+    files:
+    - valid_0000_snr-05
+  sampling_rate: 48000
+  reverb_prob: 0.5
+  rir_length: 48000
+  reverb:
+    target: early
+    early_ms: 50
+  clean_only_prob: 0.1
+  noise_only_prob: 0.1
+  silence_prob: 0.05
+  silence_length: 0.0
+  snr_mixer:
+    segmental_snr: true
+    rms_window_size: 0.1
+    activity_threshold: -40
+    dataloader_rms: -20
+    snr_range:
+    - -5
+    - 30
+    snr_bins:
+    - - -5
+      - 0
+      - 0.2
+    - - 0
+      - 15
+      - 0.5
+    - - 15
+      - 30
+      - 0.3
+    noisy_rms_range:
+    - -25
+    - -10
+    clean_activity_threshold: 0.3
+    noise_activity_threshold: 0.0
+  dynamic_lpf:
+    p_lpf: 0.25
+    kernel_size: 127
+    target_sr_list:
+    - 24000
+    - 32000
+    - 44100
+train:
+  test: false
+  init_checkpoint: /home/ubuntu/artifacts/fastenhancer/ckpt/tiny/00500.pth
+  batch_size: 64
+  print_interval: 1
+  max_epochs: 20
+  save_interval: 5
+  fp16: true
+  num_workers: 4
+  persistent_workers: true
+  clip_grad: null
+  seed: 1
+  plot_param_and_grad: false
+  losses:
+    mag_mse:
+      weight: 0.3
+    complex_mse:
+      weight: 0.2
+    consistency:
+      weight: 0.3
+      compression: 0.3
+    wav_l1:
+      weight: 0.2
+  optimizer: AdamP
+  optimizer_kwargs:
+    lr: 0.0002
+    weight_decay: 0.01
+    wd_ratio: 1.0
+    betas:
+    - 0.95
+    - 0.999
+    projection: auto
+  optimizer_groups:
+  - regex_list:
+    - rf_block\.\d\.rnn\.parametrizations.+original0$
+    - dec_post\.3\.scale
+    weight_decay: 0
+    projection: disabled
+  - regex_list:
+    - .+parametrizations.+original1$
+    - enc_pre\.0\.weight
+    - encoder\.\d\.0\.weight
+    - rf_(pre|post)\.1\.weight
+    - (rnn|attn)_fc\.weight
+    - decoder\.\d\.[03]\.weight
+    - dec_post\.0\.weight
+    projection: channelwise
+  - regex_list:
+    - rf_(pre|post)\.0\.weight
+    - dec_post\.3\.weight
+    projection: layerwise
+  scheduler: CosineAnnealingWarmup
+  scheduler_kwargs:
+    warmup_iterations: 200
+    eta_min: 1.0e-06
+    warn: false
+valid:
+  batch_size: 32
+  num_workers: 2
+infer:
+  batch_size: 1
+  interval: 10
+  num_workers: 1
