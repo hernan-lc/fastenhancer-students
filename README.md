@@ -12,6 +12,8 @@ Escalera completa de tamaños, todos streaming causal a 48 kHz con estado explí
 | `base.onnx` / `base.pth` | 101.078 | 430 KB | equilibrada general | **14,0× tiempo real** | preset equilibrado de bajo coste |
 | `small.onnx` / `small.pth` | 207.282 | 847 KB | muy buena en ruido | **10,2× tiempo real** | mejor calidad por debajo del medio MB |
 | **`tono9.onnx` / `tono9.pth`** | 516.147 | 2,0 MB | **la mejor (v1.4): cierra las brechas de pausas y dry frente a VI — pausas 59% mejores que VI, cola 0,32× la de VI, dry en mezcla empata a VI, cero clipping** | **~2,5× tiempo real** | **recomendado por defecto** |
+| **`duo/i10.onnx` / `duo/i10.pth`** | 516.147 | 2,0 MB | **v1.5 duo: aislamiento de locutor — en benchmark real reduce voces de fondo 87% y mejora WER 11,5 pts vs crudo; borrados casi nivel crudo** | **~2,5× tiempo real** | **llamadas/reuniones con hablantes compitiendo (call center, oficina)** |
+| `duo/rb50.onnx` / `duo/rb50.pth` | 516.147 | 2,0 MB | alternativa duo: mejor WER real (29,1%) y menos fondo (7,4/min), algo más de borrados | ~2,5× tiempo real | mismo uso, si prima WER |
 | `sala75.onnx` / `sala75.pth` | 516.147 | 2,0 MB | v1.3: supera a Voice Isolator streaming en p257 (+0,172 dB), cola 0,44× la de VI, voz en sala −0,9 dB casi igual que VI, cero clipping | **~2,5× tiempo real** | generación anterior — tono9 la mejora en pausas y dry |
 | `mix90.onnx` / `mix90.pth` | 516.147 | 2,0 MB | generación anterior: empata a v9 en seco, más atenuación de voz en sala (−3,0 dB) | ~3,2× tiempo real | alternativa si sala75 da problemas |
 | `medium-speech-v9.onnx` / `.pth` | 516.147 | 2,0 MB | máxima preservación de voz, sin dereverb real | ~3,2× tiempo real | cuando la voz reverberada debe conservarse intacta |
@@ -55,6 +57,19 @@ La entrada debe ser mono 48 kHz. Silencio digital de entrada produce silencio ex
 | p232 dev SI-SDR ↑ | 20,11 dB | 20,87 dB | VI (ver nota metodológica abajo) |
 
 tono9 cierra las dos brechas objetivas que quedaban en sala75 (pausas y dry). La brecha restante es perceptual (DNSMOS) y está documentada en [docs/informe-iter3-tono9.md](docs/informe-iter3-tono9.md) y [docs/informe-perceptual-sala75.md](docs/informe-perceptual-sala75.md). Nota: en la validación estricta p257 (metodología xcorr por archivo, abajo) el orden v9/VI es inverso al de p232 dev, lo que sugiere sensibilidad metodológica en esa comparación.
+
+### Aislamiento de locutor — benchmark real Krisp (modelos duo, v1.5)
+
+Validación en 30 grabaciones reales del benchmark público de Krisp (una pasada por finalista, datos nunca usados en entrenamiento):
+
+| Modelo | WER real % ↓ | Borrados ↓ | Fondo/min ↓ |
+|---|---:|---:|---:|
+| Crudo | 41,29 | 63 | 69,04 |
+| **i10 (recomendado)** | **29,81** | **79** | **8,72** |
+| rb50 | 29,12 | 84 | 7,41 |
+| Krisp Default (mismos clips) | 23,54 | 65 | 3,34 |
+
+Detalles completos, método y lecciones en [docs/benchmarks/krisp-real.md](docs/benchmarks/krisp-real.md) e informes [iter6](docs/informe-iter6.md), [iter7](docs/informe-iter7.md) e [iter8](docs/informe-iter8-aislamiento.md). Los modelos duo mantienen todas las propiedades de la familia: silencio exacto, cero clipping en bancos internos, streaming causal.
 
 ### VoiceBank-DEMAND p257 (validación estricta externa, una sola pasada)
 
