@@ -56,3 +56,7 @@ Dos entrenamientos largos (2 h 31 min de T4, 4.800 actualizaciones, 24.000 mezcl
 | rc05 | 28,36 | 87 | 7,17 | mejor WER pero excede borrados, IC incluye cero |
 | if35 | 30,07 | 96 | 5,61 | menos fondo, muchos más borrados ❌ |
 | if25 | 31,39 | 132 | 9,32 | dominado ❌ |
+
+## iter11 — comprobación final: NO AVANZA, fin de la línea
+
+Barrido de diez interpolaciones rc05↔i10/tono9, tres finalistas (ir30/ir40/ir50) fijados antes de una pasada real cada uno. **Ninguno cumplió las tres cotas simultáneamente** (WER ≤ 29,5%, borrados ≤ 79, fondo ≤ 8,5/min): todos movieron el balance hacia más borrados y más fondo. El frente borrados↔aislamiento es cerrado en esta región para esta arquitectura y datos. **i10 es el modelo definitivo del proyecto.** Cerrar la brecha restante con Krisp requiere cambios estructurales — datos reales de llamadas, mayor capacidad, o separación explícita de dos voces — no más iteraciones de esta línea. Detalles en [informe-iter11](../informe-iter11.md).
