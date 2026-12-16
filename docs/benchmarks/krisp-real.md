@@ -46,3 +46,13 @@ Tres finalistas adicionales (of300 contra la brecha de oficina, tel300 contra te
 | of300 | 30,85 | 65 | 23,17 | borrados crudo, fondo 3× peor ❌ |
 | i15 | 30,57 | 79 | 12,90 | dominado por i10 ❌ |
 | tel300 | 30,13 | 79 | 12,42 | dominado por i10 ❌ |
+
+## iter10 — entrenamiento profundo: confirmación del punto de parada
+
+Dos entrenamientos largos (2 h 31 min de T4, 4.800 actualizaciones, 24.000 mezclas de oficina multi-interferente nuevas) produjeron tres finalistas evaluados con una pasada real cada uno. **Ninguno desplazó a i10.** El mejor, rc05, bajó el WER a 28,36% y el fondo a 7,17/min pero con 87 borrados (límite 79) — y los intervalos de confianza de todas sus diferencias frente a i10 incluyen cero. La mejora de oficina (WER 53,0→47,7%) existe pero se paga en borrados. rc05 se conserva en `weights/duo/` como alternativa documentada. Segunda confirmación independiente del punto de parada, ahora con entrenamiento largo. Detalles en [informe-iter10](../informe-iter10.md).
+
+| Finalista iter10 | WER % | Borrados | Fondo/min | Veredicto |
+|---|---:|---:|---:|---|
+| rc05 | 28,36 | 87 | 7,17 | mejor WER pero excede borrados, IC incluye cero |
+| if35 | 30,07 | 96 | 5,61 | menos fondo, muchos más borrados ❌ |
+| if25 | 31,39 | 132 | 9,32 | dominado ❌ |
